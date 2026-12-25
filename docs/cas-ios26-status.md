@@ -46,7 +46,7 @@
 
 ## 4. 下一步（按顺序）
 
-1. `METAL=1` 重建系统镜像（`mkimage26.py --prune` 的 `METAL_FILES` 含 MPSCore/MPSImage/MPSFunctions、RenderBox、CoreImage、NanoUniverse、ImageIO、VectorKit 的 `.metallib`，另加所有 ≤1MB 的 `*.metallib`），`mkapfs.py -z`，替换 `system26-ram3.apfs` 为 `ram4` 重刷。
+1. `METAL=1` 重建系统镜像：**已试，结果超限**（2026-12-25 10:42，`/root/mkram4.log`）：`mkimage26.py --prune` 选完 59844 files 后报 `System image exceeds fastboot's 4 GiB - 1 download limit`（`MK26_EXIT 1`）；落盘 `/root/ios26/system26-ram4.apfs` = 4,629,692,416 字节（≈4.31 GiB），比 fastboot 单次下载上限 4,294,967,295 多约 335 MB。下一步：给 `image-tree-prune` 减 ~0.35 GB（删不参与启动的大应用/字体/大文件，或只补必需的 `.metallib` 而不是 `METAL=1` 全量），`mkapfs.py -z` 后确认 ≤4 GiB-1 再 stage。`--metal` 全量（+2.9 GB）只能走 flash 分区（`darwin-write.py`）。
 2. 看 rd13 日志：是否还有 crash；`ArcturusEngine` 是否仍有 "names no vertex function"。
 3. 实机验证触控 `lmi_fts_probe.c`、电池 `lmi_battery_cas.c`。
 4. 其他已知：`mobileactivationd` 和少数 daemon 的 NSException SIGABRT（signal 6，pc 0x23ab101d0）——与渲染无关，待查；Wi-Fi 板卡固件、音频、相机未做。

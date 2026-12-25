@@ -19,15 +19,17 @@
 
 ## 下一步（接手就能做）
 
-1. **补 `.metallib` 重编系统镜像**（这是"只有白条"的直接原因）：
+1. **补 `.metallib` 重编系统镜像**（这是"只有白条"的直接原因）。本次已试过一次 `METAL=1` 重建，结果见下方"重建结果"：
    ```bash
    cd ~/xnu-src/hakios-xnu-kernel
    IOS=/root/ios26 METAL=1 LAUNCHDAEMONS=/root/ios26/jobs26 WORK=/root/ios26/image-tree-prune \
      python3 darwin/tools/mkimage26.py --prune /root/ios26/system26-ram4.apfs
    python3 tools/apfs/mkapfs.py -z -o /root/ios26/system26-ram4.apfs System=/root/ios26/image-tree-prune
    ```
-   然后把 boot 脚本里的 `system26-ram3.apfs` 换成 `system26-ram4.apfs` 重新 stage（fastboot 单次 stage ≤ 4 GiB，`METAL=1` 只多 ~80 MB 未压缩，应该刚好放得下），`payload-rd3.bin` 不变（cmdline 已是 `gpu=1 metal=1`）。
-   本次会话结束时正在跑上述 `mkimage26` + `mkapfs`（日志 `/root/mkram4.log`），结果直接可用。
+   然后把 boot 脚本里的 `system26-ram3.apfs` 换成 `system26-ram4.apfs` 重新 stage。
+   **重建结果（2026-12-25 10:42）**：`mkimage26.py` 输出 `59844 files (2936 arm64e Mach-Os rewritten by pacstrip)` 后报
+   `System image exceeds fastboot's 4 GiB - 1 download limit`（`MK26_EXIT 1`），落盘 `/root/ios26/system26-ram4.apfs` = **4,629,692,416 字节（≈4.31 GiB）**，超过 fastboot 单次下载上限（4 GiB-1 = 4,294,967,295）约 335 MB。
+   所以下一步不是直接 stage，而是**先给镜像减 ~0.35 GB**（例如从 `image-tree-prune` 删掉不参与启动的大应用/Fonts/大 dylib，或只加必需的 `.metallib` 而不是全量 `METAL=1`），再 `mkapfs -z` 到 ≤4 GiB-1；`--metal`（带 `--prune`）是全量金属库+资源（+2.9 GB），只能走 flash 分区（`darwin-write.py`）。
 2. 进系统后看 `live-rd*.log` 里的 `darwin: crash` / `ArcturusEngine[..]`；若还有缺库，照错误补对应 `.metallib`。
 3. 实机验证触控 / 电池（观测点见 `docs/cas-verification.md`）。
 4. 其它：Wi-Fi 板卡固件（QCA6390 `bd_*`）、cs35l41 音频、相机。
