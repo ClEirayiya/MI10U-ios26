@@ -1,0 +1,6 @@
+boot-rd12 (A650 gpu=1 metal=1) 2026-12-25 10:02:47
+10:02:47 [0] adb reboot bootloader
+10:02:47     error: device '18ef1444' not found
+10:02:59 [0b] fastboot devices
+10:02:59     xnuloader	 fastboot
+10:02:59 [0c] fastboot boot loader-big.img
